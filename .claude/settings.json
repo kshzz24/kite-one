@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Edit(/marketdata/**)",
+      "Edit(/apps/**)",
+      "Edit(/ai/**)",
+      "Edit(/ml/**)",
+      "Edit(/gateway/**)",
+      "Edit(/config/**)",
+      "Edit(/mobile/**)",
+      "Edit(/tests/**)",
+      "Edit(/ops/**)",
+      "Edit(/.github/**)",
+      "Edit(/pyproject.toml)",
+      "Edit(/docker-compose.yml)",
+      "Edit(/Makefile)",
+      "Edit(/project.md)",
+      "Edit(/Python_Django_AI_Learning.md)",
+      "Edit(/DECISIONS.md)",
+      "Edit(/COMPLIANCE.md)",
+      "Edit(/RUNBOOK.md)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(/secrets/**)",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git reset *)",
+      "Bash(git rebase *)",
+      "Bash(git clean *)",
+      "Bash(git checkout -- *)",
+      "Bash(git restore *)"
+    ]
+  }
+}
