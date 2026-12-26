@@ -6,6 +6,8 @@ readme = "README.md"
 authors = [{ name = "Kshitiz Bartaria", email = "xxxxxx@gmail.com" }]
 requires-python = ">=3.12"
 dependencies = [
+    "cryptography>=51.0.1",
+    "dj-database-url>=3.2.0",
     "django>=6.1.4",
     "psycopg[binary]>=3.2,<4",
     "python-dotenv>=1.2.4",
@@ -30,6 +32,11 @@ select = ["E", "F", "I", "B", "UP", "S", "DTZ", "BLE"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["S101"]
+# Django settings idiom: `from .base import *`, then override names.
+"config/settings/*.py" = ["F403", "F405"]
+# dev.py and test.py load .env BEFORE importing base (base reads env at import time).
+"config/settings/dev.py" = ["E402"]
+"config/settings/test.py" = ["E402"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -37,6 +44,12 @@ indent-style = "space"
 
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
+# pytest-django: tests always run with the test settings.
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+# A misspelled marker is an error, not a warning: otherwise a typo like
+# @pytest.mark.intgration silently moves a test into the unit run.
+addopts = ["--strict-markers"]
 markers = [
     "unit: isolated unit tests",
     "integration: tests requiring external services",

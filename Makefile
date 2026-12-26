@@ -1,4 +1,9 @@
-.PHONY: lint format format-check typecheck test integration check up down ps logs
+.PHONY: lint format format-check typecheck test integration check up down ps logs hooks
+
+# Compose v2 is "docker compose". On this Windows machine, MSYS2 make passes
+# only a few env vars to recipes, so Docker can't find its compose plugin.
+# Override per run:  make up COMPOSE=docker-compose
+COMPOSE ?= docker compose
 
 lint:
 	uv run ruff check .
@@ -19,15 +24,19 @@ integration:
 	uv run pytest -m integration -v
 
 up:
-	docker-compose up -d --wait
+	$(COMPOSE) up -d --wait
 
 down:
-	docker-compose down
+	$(COMPOSE) down
 
 ps:
-	docker-compose ps
+	$(COMPOSE) ps
 
 logs:
-	docker-compose logs -f
+	$(COMPOSE) logs -f
 
-check: lint format-check typecheck test
+check: lint format-check typecheck test integration
+
+# One-time per clone: install the git pre-commit hooks.
+hooks:
+	uv run pre-commit install

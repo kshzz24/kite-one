@@ -1,0 +1,42 @@
+# Pre-commit hooks: run on `git commit` (install once per clone: `make hooks`).
+# All hooks are check-only: they never rewrite your code. Run `make format` yourself.
+# CI runs the same checks, because hooks can be skipped with --no-verify.
+repos:
+  # Generic file hygiene (checks only, no auto-fixers).
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: detect-private-key
+
+  # Secret scanner: blocks commits containing API keys, tokens, passwords.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Ruff and mypy run through `uv run`, so they use exactly the versions in
+  # uv.lock and the config in pyproject.toml (no second copy of the version).
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format --check
+        entry: uv run ruff format --check
+        language: system
+        types: [python]
+      - id: mypy-strict
+        name: mypy --strict
+        # Keep in sync with `typecheck` in the Makefile.
+        entry: uv run mypy --strict marketdata apps
+        language: system
+        types: [python]
+        pass_filenames: false

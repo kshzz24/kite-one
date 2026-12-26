@@ -1,0 +1,87 @@
+# CI: lint -> types -> unit tests -> integration tests (Postgres + pgvector).
+# Runs the same Makefile targets you run locally, so local and CI can't drift.
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+# Cancel an older run on the same branch when a new commit arrives.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      # Same image as docker-compose.yml. CI has no .env file: credentials
+      # here are throwaway values that exist only inside this job.
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: invest_copilot
+          POSTGRES_USER: invest_copilot
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U invest_copilot -d invest_copilot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Real environment variables win over .env (python-dotenv default),
+      # so the tests use these values.
+      DATABASE_URL: postgresql://invest_copilot:ci-only-password@127.0.0.1:5432/invest_copilot
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install Python and dependencies (exactly as locked)
+        run: uv sync --locked
+
+      # Settings fail closed without these. Generate fresh throwaway values on
+      # every run (never commit a key, even a test one) and mask them in logs.
+      - name: Generate throwaway secrets for this run
+        run: |
+          SECRET_KEY=$(uv run python -c "import secrets; print(secrets.token_urlsafe(50))")
+          ENC_KEY=$(uv run python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+          echo "::add-mask::$SECRET_KEY"
+          echo "::add-mask::$ENC_KEY"
+          echo "DJANGO_SECRET_KEY=$SECRET_KEY" >> "$GITHUB_ENV"
+          echo "ENCRYPTION_KEY=$ENC_KEY" >> "$GITHUB_ENV"
+
+      # Same hooks as your local pre-commit (secrets, private keys, YAML/TOML,
+      # large files). Hooks can be skipped locally with --no-verify, not here.
+      # Ruff and mypy are skipped in this step because the next steps run them.
+      - name: Pre-commit hooks (secrets + file hygiene)
+        run: uv run pre-commit run --all-files --show-diff-on-failure
+        env:
+          SKIP: ruff-check,ruff-format,mypy-strict
+
+      - name: Lint
+        run: make lint
+
+      - name: Format check
+        run: make format-check
+
+      - name: Type check
+        run: make typecheck
+
+      - name: Unit tests
+        run: make test
+
+      - name: Integration tests
+        run: make integration

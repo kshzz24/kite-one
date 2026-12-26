@@ -1,7 +1,2 @@
-from pathlib import Path
-
-from dotenv import load_dotenv
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-
-load_dotenv(BASE_DIR / ".env")
+# Environment loading lives in config/settings/test.py (pytest-django imports
+# it before any conftest runs), so nothing to do here for now.

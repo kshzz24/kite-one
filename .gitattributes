@@ -1,0 +1,21 @@
+# Normalise line endings: text files are stored with LF in the repo,
+# whatever the OS that commits them.
+* text=auto eol=lf
+
+# Files that break on Linux (CI, containers) if they contain CRLF.
+Makefile text eol=lf
+*.sh     text eol=lf
+*.py     text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+*.toml   text eol=lf
+
+# Windows-only scripts keep CRLF.
+*.bat    text eol=crlf
+*.ps1    text eol=crlf
+
+# Binary files: never touch line endings, never diff as text.
+*.png    binary
+*.jpg    binary
+*.pdf    binary
+*.xlsx   binary
